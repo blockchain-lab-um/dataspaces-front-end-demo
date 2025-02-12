@@ -1,0 +1,48 @@
+stages:
+  - build
+  - publish
+
+build-npm:
+  stage: build
+  image: node:20-alpine
+
+  only:
+    - main
+    - dev
+    - tags
+    - merge_requests
+
+  script:
+    - npm install
+    - npm run build
+
+ferenec-registry:
+  stage: publish
+  needs: [ "build-npm" ]
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+    
+  variables:
+    # Tell Docker CLI inside the job to connect to the DinD service via TCP
+    DOCKER_HOST: tcp://docker:2375
+    # Disable TLS because we're not using it in this example
+    DOCKER_TLS_CERTDIR: ""
+
+    IMAGE_TAG: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}
+
+  only:
+    - main
+    - dev
+    - tags
+
+  before_script:
+    - docker info
+    - echo "Registry URL is ${CI_REGISTRY}"
+    - echo "Registry image is ${IMAGE_TAG}"
+
+  script:
+    - echo "${CI_REGISTRY_PASSWORD}" | docker login ${CI_REGISTRY} --password-stdin -u ${CI_REGISTRY_USER}
+    - docker build -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
+
