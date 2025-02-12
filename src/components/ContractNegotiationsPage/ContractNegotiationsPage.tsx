@@ -126,7 +126,6 @@ export default function ContractNegotiationsPage() {
 
   const getEdrDataAddress = async (initiatedTransfer: any): Promise<any | undefined> => {
     const transferProcessId = initiatedTransfer["@id"];
-    console.log(transferProcessId); //!
     const response = await EdrsApi.getEdrDataAddress(transferProcessId);
     if (response.status < 200 || response.status > 299) {
       toast.current?.show({
