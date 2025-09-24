@@ -12,10 +12,11 @@ sonarqube:
   script: 
     - sonar-scanner -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.qualitygate.wait=true -Dsonar.sources=. -Dsonar.exclusions="**/node_modules/**,**/dist/**,**/*.png,**/*.jpg,**/*.gif,**/*.svg,**/*.ico" -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN"
 
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == 'main'
-    - if: $CI_COMMIT_BRANCH == 'dev'
+  only:
+    - main
+    - dev
+    - tags
+    - merge_requests
 
 
 build-npm:
@@ -34,7 +35,7 @@ build-npm:
 
 ferenec-registry:
   stage: publish
-  needs: [ "build-npm" ]
+  needs: [ "sonarqube", "build-npm" ]
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
