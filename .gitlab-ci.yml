@@ -1,6 +1,23 @@
 stages:
+  - test
   - build
   - publish
+
+sonarqube:
+  image: 
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: [""]
+  stage: test
+
+  script: 
+    - sonar-scanner -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.qualitygate.wait=true -Dsonar.sources=. -Dsonar.exclusions="**/node_modules/**,**/dist/**,**/*.png,**/*.jpg,**/*.gif,**/*.svg,**/*.ico" -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN"
+
+  only:
+    - main
+    - dev
+    - tags
+    - merge_requests
+
 
 build-npm:
   stage: build
@@ -18,14 +35,14 @@ build-npm:
 
 ferenec-registry:
   stage: publish
-  needs: [ "build-npm" ]
+  needs: [ "sonarqube", "build-npm" ]
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
     
   variables:
     # Tell Docker CLI inside the job to connect to the DinD service via TCP
-    DOCKER_HOST: tcp://docker:2375
+    DOCKER_HOST: "unix:///var/run/docker.sock"
     # Disable TLS because we're not using it in this example
     DOCKER_TLS_CERTDIR: ""
 
