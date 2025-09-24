@@ -41,7 +41,7 @@ ferenec-registry:
     
   variables:
     # Tell Docker CLI inside the job to connect to the DinD service via TCP
-    DOCKER_HOST: tcp://docker:2375
+    DOCKER_HOST: "unix:///var/run/docker.sock"
     # Disable TLS because we're not using it in this example
     DOCKER_TLS_CERTDIR: ""
 
