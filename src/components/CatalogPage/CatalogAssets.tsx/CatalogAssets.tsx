@@ -11,7 +11,7 @@ export interface CatalogAssetsProps {
   catalogAssets: any[];
 }
 
-export default function CatalogAssets(props: CatalogAssetsProps) {
+export default function CatalogAssets(props: Readonly<CatalogAssetsProps>) {
   const toast = useRef<Toast>(null);
   
   const negotiateContract = async (asset: any) => {
@@ -51,7 +51,7 @@ export default function CatalogAssets(props: CatalogAssetsProps) {
     toast.current?.show({
       severity: "success",
       summary: "Success",
-      detail: "Contract negotiated successfully.",
+      detail: "Contract negotiated successfully. You can find it in Contract Negotiations tab.",
       life: 3000
     });
   }

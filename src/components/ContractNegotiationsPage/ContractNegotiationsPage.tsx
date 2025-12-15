@@ -10,6 +10,7 @@ import EdrsApi from "../../modules/api/edrsApi";
 import DataplaneApi from "../../modules/api/dataplaneApi";
 import { confirmDialog, ConfirmDialog } from "primereact/confirmdialog";
 import { InputText } from "primereact/inputtext";
+import { InputTextarea } from "primereact/inputtextarea";
 
 const getResponseData = async (response: Response): Promise<any | undefined> => {
   if (response.status < 200 || response.status > 299) {
@@ -107,7 +108,7 @@ export default function ContractNegotiationsPage() {
 
     let isTransferProcessOnline: boolean = false;
     for (let i = 0; i < 6; i++) {
-      console.log("Waiting"); //!
+      console.log("Waiting for transfer proccess to start..."); //!
       if (await isTransferOnline(data["@id"])) {
         isTransferProcessOnline = true;
         await sleep(2000);
@@ -158,10 +159,10 @@ export default function ContractNegotiationsPage() {
     return await response.json();
   }
 
-  function showDataInNewWindow(text: string) {
+  function showDataInNewWindow(object: any) {
     const newWindow = window.open();
     if (newWindow) {
-      newWindow.document.body.innerText = text;
+      newWindow.document.body.innerText = JSON.stringify(object);
     } else {
       console.error("Failed to open new window");
     }
@@ -189,7 +190,7 @@ export default function ContractNegotiationsPage() {
           </div>
           <div style={{marginTop: "1em"}}>
             Authorization: <br />
-            <InputText value={authorization} readOnly variant="filled" />
+            <InputTextarea value={authorization} readOnly variant="filled" rows={1} />
             <Button icon="pi pi-copy" onClick={() => navigator.clipboard.writeText(authorization)} tooltip="Copy token" />
           </div>
         </div>

@@ -1,11 +1,12 @@
 export default class DataplaneApi {
   public static async downloadData(endpointUrl: string, authorization: string, params="",) {
-    const url = endpointUrl+"?"+params;
+    let url = endpointUrl;
+    if (params && params !== "")
+      url += "?" + params;
 
     const response = await fetch(url, {
       method: "GET",
       headers: {
-        mode: "no-cors",
         "Authorization": authorization
       }
     });

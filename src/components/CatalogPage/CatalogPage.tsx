@@ -26,7 +26,7 @@ export default function CatalogPage() {
   const rowExpansionTemplate = (catalog: any) => {
     return (
       <div style={{marginLeft: "0.5em"}}>
-        <CatalogAssets participantId={catalog["dspace:participantId"]} endpointUrl={catalog["dcat:service"]["dcat:endpointUrl"]} catalogAssets={catalog["dcat:dataset"]} />
+        <CatalogAssets participantId={catalog["dspace:participantId"]} endpointUrl={catalog["dcat:service"]["dcat:endpointUrl"] ?? catalog["dcat:service"]["dcat:endpointURL"]} catalogAssets={catalog["dcat:dataset"]} />
       </div>
     );
   }
