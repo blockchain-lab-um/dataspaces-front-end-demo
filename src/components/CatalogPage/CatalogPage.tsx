@@ -1,8 +1,8 @@
 import { Column } from "primereact/column"
 import { DataTable, DataTableExpandedRows } from "primereact/datatable"
 import { useEffect, useState } from "react";
-import CatalogApi from "../../modules/api/catalogApi";
-import CatalogAssets from "./CatalogAssets.tsx/CatalogAssets";
+import CatalogApi from "../../modules/api/controlplane/catalogApi";
+import CatalogConnectorAssets from "./CatalogAssets.tsx/CatalogAssets";
 
 export default function CatalogPage() {
   const [catalog, setCatalog] = useState([]);
@@ -26,7 +26,7 @@ export default function CatalogPage() {
   const rowExpansionTemplate = (catalog: any) => {
     return (
       <div style={{marginLeft: "0.5em"}}>
-        <CatalogAssets participantId={catalog["dspace:participantId"]} endpointUrl={catalog["dcat:service"]["dcat:endpointUrl"] ?? catalog["dcat:service"]["dcat:endpointURL"]} catalogAssets={catalog["dcat:dataset"]} />
+        <CatalogConnectorAssets participantId={catalog["dspace:participantId"]} endpointUrl={catalog["dcat:service"]["dcat:endpointUrl"] ?? catalog["dcat:service"]["dcat:endpointURL"]} assets={catalog["dcat:dataset"]} />
       </div>
     );
   }

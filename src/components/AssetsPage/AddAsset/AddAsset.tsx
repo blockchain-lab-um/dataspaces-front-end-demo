@@ -3,8 +3,8 @@ import { InputText } from "primereact/inputtext";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import PoliciesApi from "../../../modules/api/policiesApi";
-import AssetsApi from "../../../modules/api/assetsApi";
+import PoliciesApi from "../../../modules/api/controlplane/policiesApi";
+import AssetsApi from "../../../modules/api/controlplane/assetsApi";
 import { v4 as uuid } from 'uuid';
 
 export default function AddAsset() {

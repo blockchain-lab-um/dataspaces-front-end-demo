@@ -1,16 +1,14 @@
 import { Column } from "primereact/column"
 import { DataTable } from "primereact/datatable"
 import { useEffect, useRef, useState } from "react";
-import ContractNegotiationsApi from "../../modules/api/contractNegotiationsApi";
-import ContractAgreementsApi from "../../modules/api/contractAgreementsApi";
+import ContractNegotiationsApi from "../../modules/api/controlplane/contractNegotiationsApi";
+import ContractAgreementsApi from "../../modules/api/controlplane/contractAgreementsApi";
 import { Button } from "primereact/button";
-import TransferApi from "../../modules/api/transferApi";
+import TransferApi from "../../modules/api/controlplane/transferApi";
 import { Toast } from "primereact/toast";
-import EdrsApi from "../../modules/api/edrsApi";
-import DataplaneApi from "../../modules/api/dataplaneApi";
+import EdrsApi from "../../modules/api/controlplane/edrsApi";
 import { confirmDialog, ConfirmDialog } from "primereact/confirmdialog";
-import { InputText } from "primereact/inputtext";
-import { InputTextarea } from "primereact/inputtextarea";
+import DataAccess from "./DataAccess/DataAccess";
 
 const getResponseData = async (response: Response): Promise<any | undefined> => {
   if (response.status < 200 || response.status > 299) {
@@ -101,7 +99,7 @@ export default function ContractNegotiationsPage() {
     }
 
     const data = await response.json();
-    if (!data || !data["@id"]) {
+    if (!data?.["@id"]) {
       console.error("API response was OK, but data is undefined or '@id' is missing")
       return undefined;
     }
@@ -141,64 +139,15 @@ export default function ContractNegotiationsPage() {
     return await response.json();
   }
 
-  const getDataFromDataplane = async (edrsDataAddress: any): Promise<any | undefined> => {
-    const endpointUrl = edrsDataAddress["endpoint"];
-    const authorization = edrsDataAddress["authorization"];
-
-    const response = await DataplaneApi.downloadData(endpointUrl, authorization)
-    if (response.status < 200 || response.status > 299) {
-      toast.current?.show({
-        severity: "error",
-        summary: "Error downloading data",
-        detail: "Error downloading data from dataplane of other connector.",
-        life: 3000
-      });
-      console.error(await response.text())
-      return undefined;
-    }
-    return await response.json();
-  }
-
-  function showDataInNewWindow(object: any) {
-    const newWindow = window.open();
-    if (newWindow) {
-      newWindow.document.body.innerText = JSON.stringify(object);
-    } else {
-      console.error("Failed to open new window");
-    }
-  }
-
-  const downloadAssetData = async (edrsDataAddress: any) => {
-    const assetData = await getDataFromDataplane(edrsDataAddress);
-    if (!assetData)
-      return;
-
-    showDataInNewWindow(assetData);
-  }
-
   const assetDataAccessDialog = (edrsDataAddress: any) => {
-    const endpointUrl = edrsDataAddress["endpoint"];
-    const authorization = edrsDataAddress["authorization"];
     confirmDialog({
       header: 'Data access information',
       message: (
-        <div>
-          <div >
-            Link: <br />
-            <InputText value={endpointUrl} readOnly variant="filled" />
-            <Button icon="pi pi-copy" onClick={() => navigator.clipboard.writeText(endpointUrl)} tooltip="Copy link" />
-          </div>
-          <div style={{marginTop: "1em"}}>
-            Authorization: <br />
-            <InputTextarea value={authorization} readOnly variant="filled" rows={1} />
-            <Button icon="pi pi-copy" onClick={() => navigator.clipboard.writeText(authorization)} tooltip="Copy token" />
-          </div>
-        </div>
+        <DataAccess edrsDataAddress={edrsDataAddress} />
       ),
-      acceptLabel: "Download data and view",
-      acceptIcon: "pi pi-file-export",
+      blockScroll: true,
+      acceptLabel: "Ok",
       rejectLabel: "Close",
-      accept: () => downloadAssetData(edrsDataAddress),
     });
   };
 
@@ -214,30 +163,36 @@ export default function ContractNegotiationsPage() {
     assetDataAccessDialog(edrsDataAddress);
   }
 
+  function setRowButtonLoading(id: string, loading: boolean) {
+    setNegotiationsWithAssetId(prev =>
+      (prev as any).map((row: {[x: string]: string}) => row["@id"]===id ? {...row, _loading: loading} : row)
+    );
+  };
+
   return (
     <>
       <Toast ref={toast} />
       <ConfirmDialog />
 
       <h1>Contract negotiations</h1>
-      <DataTable value={negotiationsWithAssetId} tableStyle={{ minWidth: '50rem' }}>
-        <Column header="Id" body={(rowData) => rowData["@id"]}></Column>
-        <Column header="State" body={(rowData) => rowData["state"]}></Column>
-        <Column header="Asset id" body={(rowData) => rowData["assetId"]}></Column>
+      <DataTable value={negotiationsWithAssetId} dataKey="@id" sortMode="multiple" tableStyle={{ minWidth: '50rem' }}>
+        <Column header="Id" field="@id" sortable filter />
+        <Column header="State" field="state" sortable filter />
+        <Column header="Asset id" field="assetId" sortable filter />
         <Column header="Actions"
           body={(rowData) => {
-            const isLoading = loadingStates[rowData["@id"]] || false;
+            const isLoading = rowData._loading === true;
 
             return (
-              <Button label="Get data" size="small" style={{ maxHeight: "2.5em" }}
+              <Button label={"Get data"} size="small" style={{ maxHeight: "2.5em" }}
                 icon={isLoading ? "pi pi-spin pi-spinner" : "pi pi-download"}
                 disabled={isLoading}
                 onClick={async () => {
-                  const rowId = rowData["@id"];
-                  setLoadingStates((prev) => ({ ...prev, [rowId]: true }));
-
+                  const negotiationId = rowData["@id"];
+                  setRowButtonLoading(negotiationId, true);
+                  
                   await getAssetDataAccess(rowData);
-                  setLoadingStates((prev) => ({ ...prev, [rowId]: false }));
+                  setRowButtonLoading(negotiationId, false);
                 }}
               />
             );

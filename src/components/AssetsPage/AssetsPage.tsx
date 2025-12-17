@@ -3,7 +3,7 @@ import { DataTable } from "primereact/datatable"
 import { useEffect, useState } from "react";
 import ModalButton from "../ModalButton/ModalButton";
 import AddAsset from "./AddAsset/AddAsset";
-import AssetsApi from "../../modules/api/assetsApi";
+import AssetsApi from "../../modules/api/controlplane/assetsApi";
 
 export default function AssetsPage() {
   const [policies, setPolicies] = useState([]);

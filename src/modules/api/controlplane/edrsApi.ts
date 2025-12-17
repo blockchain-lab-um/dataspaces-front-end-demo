@@ -1,4 +1,4 @@
-import { controlPlaneManagementUrl, requestHeaders } from "./apiVariables";
+import { controlPlaneManagementUrl, requestHeaders } from "../apiVariables";
 
 const edrsUrl = controlPlaneManagementUrl + "/v3/edrs";
 

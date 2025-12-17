@@ -1,4 +1,4 @@
-import { controlPlaneManagementUrl, requestHeaders } from "./apiVariables";
+import { controlPlaneManagementUrl, requestHeaders } from "../apiVariables";
 
 const contractNegotiationsUrl = controlPlaneManagementUrl + "/v3/contractagreements";
 

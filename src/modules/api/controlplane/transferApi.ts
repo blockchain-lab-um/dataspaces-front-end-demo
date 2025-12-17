@@ -1,4 +1,4 @@
-import { controlPlaneManagementUrl, requestHeaders } from "./apiVariables";
+import { controlPlaneManagementUrl, requestHeaders } from "../apiVariables";
 
 const transferUrl = controlPlaneManagementUrl + "/v3/transferprocesses";
 

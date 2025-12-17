@@ -1,4 +1,4 @@
-import { controlPlaneCatalogUrl, requestHeaders } from "./apiVariables";
+import { controlPlaneCatalogUrl, requestHeaders } from "../apiVariables";
 
 const catalogUrl = controlPlaneCatalogUrl + "/v1alpha/catalog";
 

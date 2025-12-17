@@ -1,7 +1,8 @@
 import { Column } from "primereact/column"
 import { DataTable } from "primereact/datatable"
 import { useEffect, useState } from "react";
-import PoliciesApi from "../../modules/api/policiesApi";
+import PoliciesApi from "../../modules/api/controlplane/policiesApi";
+import ShowPolicy from "../Shared/ShowPolicy/ShowPolicy";
 
 export default function PoliciesPage() {
   const [policies, setPolicies] = useState([]);
@@ -17,8 +18,8 @@ export default function PoliciesPage() {
       <DataTable value={policies} tableStyle={{ minWidth: '50rem' }}>
         <Column header="Id" body={(rowData) => rowData["@id"]}></Column>
         <Column header="Type" body={(rowData) => rowData["@type"]}></Column>
-        <Column header="Settings" body={(rowData) => <pre>{JSON.stringify(rowData["policy"], null, 2)}</pre>}></Column>
+        <Column header="Settings" body={(rowData) => <ShowPolicy policy={rowData["policy"]} />}></Column>
       </DataTable>
     </>
-  )
+  );
 }
