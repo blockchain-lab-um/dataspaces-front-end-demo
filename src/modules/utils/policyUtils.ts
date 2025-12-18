@@ -18,7 +18,10 @@ export default class PolicyUtil {
     );
   }
 
-  public static recognizeMonetizationType(policyOdrl: any): string | null {
+  public static recognizeMonetizationType(policyOdrl: any | undefined): string | null {
+    if (!policyOdrl)
+      return null;
+
     const obligation = policyOdrl[obligationField];
     const constraints = obligation["odrl:constraint"];
 
@@ -34,7 +37,10 @@ export default class PolicyUtil {
     return null;
   }
 
-  public static recognizeMonetizationPrice(policyOdrl: any): string | null {
+  public static recognizeMonetizationPrice(policyOdrl: any | undefined): string | null {
+    if (!policyOdrl)
+      return null;
+    
     const obligation = policyOdrl[obligationField];
     const constraints = obligation["odrl:constraint"];
 

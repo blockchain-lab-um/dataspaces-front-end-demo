@@ -1,12 +1,10 @@
-import { Button } from "primereact/button"
-import { InputText } from "primereact/inputtext"
-import { InputTextarea } from "primereact/inputtextarea"
-import DataplaneApi from "../../../modules/api/dataplane/dataplaneApi";
-import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import { Tag } from "primereact/tag";
-import MonetizationManagementApi from "../../../modules/api/controlplane/monetization/monetizationManagementApi";
-import { Inplace, InplaceContent, InplaceDisplay } from "primereact/inplace";
+import { Button } from "primereact/button"
+import { Toast } from "primereact/toast";
+import PaymentRequiredInformation from "./PaymentRequiredInformation/PaymentRequiredInformation";
+import ManualDataAccess from "./ManualDataAccess/ManualDataAccess";
+import AccessAssetDataUtils from "../../Utils/AccessAssetDataUtils";
+import { Accordion, AccordionTab } from "primereact/accordion";
 
 enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
 
@@ -19,57 +17,35 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
   const [isDownloadLoading, setIsDownloadLoading] = useState<boolean>(false);
   const [isAuthorizePaymentLoading, setIsAuthorizePaymentLoading] = useState<boolean>(false);
   const [paymentRequired, setPaymentRequired] = useState<any | undefined>(undefined);
-  const [signedPaymentPayload, setSignedPaymentPayload] = useState<string | undefined>(undefined);
 
-  const endpointUrl = props.edrsDataAddress["endpoint"];
-  const authorization = props.edrsDataAddress["authorization"];
-
-  async function getDataFromDataplane(): Promise<{status: DataplaneResponse, data: any}> {
-    const response = await DataplaneApi.downloadData(endpointUrl, authorization, "", signedPaymentPayload)
-    if (response.status === 402) {
-      const result = {status: DataplaneResponse.PAYMENT_REQUIRED, data: await response.json()}
-      toast.current?.show({
-        severity: "warn",
-        summary: "Payment required",
-        detail: (
-          <>
-            <p>Payment is required for data access.</p>
-            <div style={{textAlign: "center"}}>
-              <Inplace>
-                  <InplaceDisplay>Details</InplaceDisplay>
-                  <InplaceContent>
-                      <div style={{textAlign: "left"}}>{result.data.error}</div>
-                  </InplaceContent>
-              </Inplace>
-            </div>
-          </>
-        ),
-        life: 3000
-      });
-      return result;
-    }
-
-    if (response.status < 200 || response.status > 299) {
+  const dataplaneEndpointUrl: string | undefined = props.edrsDataAddress["endpoint"];
+  const dataplaneAuthorization: string | undefined = props.edrsDataAddress["authorization"];
+  
+  async function downloadAssetData(signedPaymentPayload?: string) {
+    if (!dataplaneEndpointUrl) {
       toast.current?.show({
         severity: "error",
-        summary: "Error downloading data",
-        detail: "Error downloading data from dataplane of other connector.",
+        summary: "Error trying to download data",
+        detail: "Dataplane endpoint url is undefined",
         life: 3000
       });
-      console.error(await response.text());
-      return {status: DataplaneResponse.ERROR, data: undefined};
+      return;
     }
 
-    return {status: DataplaneResponse.SUCCESS, data: await response.json()};
-  }
-  
-  async function downloadAssetData() {
-    setIsDownloadLoading(true);
+    if (!dataplaneAuthorization) {
+      toast.current?.show({
+        severity: "error",
+        summary: "Error trying to download data",
+        detail: "Dataplane authorization token is undefined",
+        life: 3000
+      });
+      return;
+    }
 
-    const dataplaneResponse = await getDataFromDataplane();
+    const dataplaneResponse = await AccessAssetDataUtils.getDataFromDataplane(toast, dataplaneEndpointUrl, dataplaneAuthorization, signedPaymentPayload);
 
     switch (dataplaneResponse.status) {
-      case DataplaneResponse.ERROR: return;
+      case DataplaneResponse.ERROR: break;
       case DataplaneResponse.PAYMENT_REQUIRED: {
         setPaymentRequired(dataplaneResponse.data);
         break;
@@ -84,60 +60,40 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
       }
       default: console.error("Response type not handled");
     }
-
-    setIsDownloadLoading(false);
   }
 
-  async function authorizePayment() {
+  async function payAndDownloadAssetData() {
     setIsAuthorizePaymentLoading(true);
-
-    const reponse = await MonetizationManagementApi.signPayment(paymentRequired);
-    if (reponse.status !== 200) {
-      toast.current?.show({
-        severity: "error",
-        summary: "Error authorizing payment",
-        detail: "Could not obtain signed payment payload from monetization management API",
-        life: 3000
-      });
-      setIsAuthorizePaymentLoading(false);
-      return;
-    }
-
-    const authorizedPayment = await reponse.text();
-    setSignedPaymentPayload(authorizedPayment);
-
+    const signedPaymentPayload = await AccessAssetDataUtils.authorizePayment(toast, paymentRequired);
     setIsAuthorizePaymentLoading(false);
+
+    setIsDownloadLoading(true);
+    await downloadAssetData(signedPaymentPayload);
+    setIsDownloadLoading(false);
   }
 
   return (
     <>
       <Toast ref={toast} />
-
-      <div >
-        Link: <br />
-        <InputText value={endpointUrl} readOnly variant="filled" />
-        <Button icon="pi pi-copy" onClick={() => navigator.clipboard.writeText(endpointUrl)} tooltip="Copy link" />
-      </div>
-      <div style={{marginTop: "1em"}}>
-        Authorization: <br />
-        <InputTextarea value={authorization} readOnly variant="filled" rows={1} />
-        <Button icon="pi pi-copy" onClick={() => navigator.clipboard.writeText(authorization)} tooltip="Copy token" />
-      </div>
+      
       {paymentRequired &&
-        <div style={{marginTop: "1em"}}>
-          <hr />
-          <Tag severity="warning" value="Payment required" /><br />
-          <p>
-            Price: 
-            {paymentRequired?.accepts[0]?.maxAmountRequired * Math.pow(10, -6)} {/* From wei to USDC */}
-            {paymentRequired?.accepts[0]?.extra.name}
-          </p>
-          <Button label="Authorize payment" icon={isAuthorizePaymentLoading ? "pi pi-spin pi-spinner" : "pi pi-money-bill"} disabled={isAuthorizePaymentLoading} onClick={() => {authorizePayment()}} />  
+        <div>
+          <PaymentRequiredInformation x402PaymentRequired={paymentRequired} />
+          <Button label="Pay and download data and view" icon={isAuthorizePaymentLoading||isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-money-bill"} disabled={isAuthorizePaymentLoading||isDownloadLoading} onClick={() => {payAndDownloadAssetData()}} />
         </div>
       }
-      <div style={{marginTop: "1em"}}>
-        <Button icon={isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-file-export"} label="Download data and view" disabled={isDownloadLoading} onClick={() => {downloadAssetData()}} />
-      </div>
+      {!paymentRequired &&
+        <div style={{marginTop: "1em"}}>
+          <Button icon={isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-file-export"} label="Download data and view" disabled={isDownloadLoading} onClick={() => {downloadAssetData()}} />
+        </div>
+      }
+
+      <hr style={{marginTop: "2em"}} />
+      <Accordion style={{marginTop: "2em"}}>
+        <AccordionTab header="Manual access">
+          <ManualDataAccess dataplaneEndpointUrl={dataplaneEndpointUrl} dataplaneAuthorization={dataplaneAuthorization} x402PaymentRequired={paymentRequired} />
+        </AccordionTab>
+      </Accordion>
     </>
   )
 }

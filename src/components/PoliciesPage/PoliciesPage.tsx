@@ -16,9 +16,9 @@ export default function PoliciesPage() {
       <h1>Policies</h1>
 
       <DataTable value={policies} tableStyle={{ minWidth: '50rem' }}>
-        <Column header="Id" body={(rowData) => rowData["@id"]}></Column>
-        <Column header="Type" body={(rowData) => rowData["@type"]}></Column>
-        <Column header="Settings" body={(rowData) => <ShowPolicy policy={rowData["policy"]} />}></Column>
+        <Column header="Id" body={(rowData) => rowData["@id"]} />
+        <Column header="Type" body={(rowData) => rowData["@type"]} />
+        <Column header="Settings" body={(rowData) => <ShowPolicy policy={rowData["policy"]} />} />
       </DataTable>
     </>
   );

@@ -9,6 +9,13 @@ import { Toast } from "primereact/toast";
 import EdrsApi from "../../modules/api/controlplane/edrsApi";
 import { confirmDialog, ConfirmDialog } from "primereact/confirmdialog";
 import DataAccess from "./DataAccess/DataAccess";
+import ShowPolicy from "../Shared/ShowPolicy/ShowPolicy";
+
+interface NegotiationAndAgreement {
+  negotiation: any;
+  agreement: any | undefined;
+  _loading?: boolean;
+}
 
 const getResponseData = async (response: Response): Promise<any | undefined> => {
   if (response.status < 200 || response.status > 299) {
@@ -19,35 +26,30 @@ const getResponseData = async (response: Response): Promise<any | undefined> => 
 }
 
 export default function ContractNegotiationsPage() {
-  const [negotiationsWithAssetId, setNegotiationsWithAssetId] = useState([]);
-  const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
-
+  const [negotiationsAndAgreements, setNegotiationsAndAgreements] = useState<NegotiationAndAgreement[]>([]);
   const toast = useRef<Toast>(null);
 
-  const getNegotiationsWithAssetId = async () => {
+  const getAgreements = async () => {
     const negotiations = await getResponseData(await ContractNegotiationsApi.getAll());
     const agreements = await getResponseData(await ContractAgreementsApi.getAll());
     if (!negotiations || !agreements) {
       return;
     }
 
-    const negotiationsWithAddedAssetId = negotiations.map((negotiation: any) => {
+    const foundNegotiationAndAgreement = negotiations.map((negotiation: any): NegotiationAndAgreement => {
       const correspondingAgreement = agreements.find((agreement: any) => (agreement["@id"] === negotiation["contractAgreementId"]));
 
-      if (!correspondingAgreement) {
-        negotiation["assetId"] = "";
-        return negotiation;
+      return {
+        negotiation: negotiation,
+        agreement: correspondingAgreement
       }
-
-      negotiation["assetId"] = correspondingAgreement["assetId"];
-      return negotiation;
     });
 
-    setNegotiationsWithAssetId(negotiationsWithAddedAssetId);
+    setNegotiationsAndAgreements(foundNegotiationAndAgreement);
   }
 
   useEffect(() => {
-    getNegotiationsWithAssetId();
+    getAgreements();
   }, []);
 
   const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -65,11 +67,11 @@ export default function ContractNegotiationsPage() {
     return false;
   }
 
-  const initiateTransfer = async (negotiationWithAssetId: any): Promise<any | undefined> => {
-    const assetId = negotiationWithAssetId["assetId"];
-    const counterPartyAddress = negotiationWithAssetId["counterPartyAddress"];
-    const counterPartyId = negotiationWithAssetId["counterPartyId"];
-    const contractAgreementId = negotiationWithAssetId["contractAgreementId"];
+  const initiateTransfer = async (negotiation: any): Promise<any | undefined> => {
+    const assetId = negotiation["assetId"];
+    const counterPartyAddress = negotiation["counterPartyAddress"];
+    const counterPartyId = negotiation["counterPartyId"];
+    const contractAgreementId = negotiation["contractAgreementId"];
 
     const newTransfer = {
       "@context": {
@@ -141,7 +143,7 @@ export default function ContractNegotiationsPage() {
 
   const assetDataAccessDialog = (edrsDataAddress: any) => {
     confirmDialog({
-      header: 'Data access information',
+      header: 'Access data',
       message: (
         <DataAccess edrsDataAddress={edrsDataAddress} />
       ),
@@ -151,8 +153,8 @@ export default function ContractNegotiationsPage() {
     });
   };
 
-  const getAssetDataAccess = async (negotiationWithAssetId: any) => {
-    const initiatedTransfer = await initiateTransfer(negotiationWithAssetId);
+  const getAssetDataAccess = async (negotiation: any) => {
+    const initiatedTransfer = await initiateTransfer(negotiation);
     if (!initiatedTransfer)
       return;
 
@@ -164,7 +166,7 @@ export default function ContractNegotiationsPage() {
   }
 
   function setRowButtonLoading(id: string, loading: boolean) {
-    setNegotiationsWithAssetId(prev =>
+    setNegotiationsAndAgreements(prev =>
       (prev as any).map((row: {[x: string]: string}) => row["@id"]===id ? {...row, _loading: loading} : row)
     );
   };
@@ -175,12 +177,20 @@ export default function ContractNegotiationsPage() {
       <ConfirmDialog />
 
       <h1>Contract negotiations</h1>
-      <DataTable value={negotiationsWithAssetId} dataKey="@id" sortMode="multiple" tableStyle={{ minWidth: '50rem' }}>
-        <Column header="Id" field="@id" sortable filter />
-        <Column header="State" field="state" sortable filter />
-        <Column header="Asset id" field="assetId" sortable filter />
+      <DataTable value={negotiationsAndAgreements} dataKey="negotiation.@id" sortMode="multiple" tableStyle={{ minWidth: '50rem' }}>
+        <Column header="Id" field="negotiation.@id" sortable filter />
+        <Column header="State" field="negotiation.state" sortable filter />
+        <Column header="Asset id" field="negotiation.assetId" sortable filter />
+        <Column header="Agreed policy" 
+          body={(rowData: NegotiationAndAgreement) => {
+            const policy = rowData.agreement["policy"];
+            if (!policy)
+              return "/"
+
+            return (<ShowPolicy policy={policy} />)
+          }} />
         <Column header="Actions"
-          body={(rowData) => {
+          body={(rowData: NegotiationAndAgreement) => {
             const isLoading = rowData._loading === true;
 
             return (
@@ -188,10 +198,11 @@ export default function ContractNegotiationsPage() {
                 icon={isLoading ? "pi pi-spin pi-spinner" : "pi pi-download"}
                 disabled={isLoading}
                 onClick={async () => {
-                  const negotiationId = rowData["@id"];
+                  const negotiation = rowData.negotiation
+                  const negotiationId = negotiation["@id"];
                   setRowButtonLoading(negotiationId, true);
                   
-                  await getAssetDataAccess(rowData);
+                  await getAssetDataAccess(negotiation);
                   setRowButtonLoading(negotiationId, false);
                 }}
               />

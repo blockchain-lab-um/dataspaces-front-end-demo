@@ -1,10 +1,10 @@
 import { controlPlaneManagementUrl, requestHeaders } from "../apiVariables";
 
-const contractNegotiationsUrl = controlPlaneManagementUrl + "/v3/contractagreements";
+const contractAgreementsUrl = controlPlaneManagementUrl + "/v3/contractagreements";
 
 export default class ContractAgreementsApi {
   public static async getAll() {
-    const result = await fetch(contractNegotiationsUrl + "/request", {
+    const result = await fetch(contractAgreementsUrl + "/request", {
       method: "POST",
       headers: requestHeaders,
       body: JSON.stringify({
