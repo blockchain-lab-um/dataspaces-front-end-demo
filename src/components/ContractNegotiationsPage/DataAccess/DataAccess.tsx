@@ -1,27 +1,45 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "primereact/button"
 import { Toast } from "primereact/toast";
 import PaymentRequiredInformation from "./PaymentRequiredInformation/PaymentRequiredInformation";
 import ManualDataAccess from "./ManualDataAccess/ManualDataAccess";
 import AccessAssetDataUtils from "../../Utils/AccessAssetDataUtils";
 import { Accordion, AccordionTab } from "primereact/accordion";
+import { Inplace, InplaceDisplay, InplaceContent } from "primereact/inplace";
 
 enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
 
 export interface DataAccessProps {
-    edrsDataAddress: any;
+  edrsDataAddress: any;
+  shouldFetchDataOnInit?: boolean;
 }
 
 export default function DataAccess(props: Readonly<DataAccessProps>) {
   const toast = useRef<Toast>(null);
+  const hasAlreadyStartedFetchingDataOnInit = useRef<boolean>(false);
+  const [isFetchingOnInitLoading, setIsFetchingOnInitLoading] = useState<boolean>(false);
   const [isDownloadLoading, setIsDownloadLoading] = useState<boolean>(false);
   const [isAuthorizePaymentLoading, setIsAuthorizePaymentLoading] = useState<boolean>(false);
   const [paymentRequired, setPaymentRequired] = useState<any | undefined>(undefined);
 
   const dataplaneEndpointUrl: string | undefined = props.edrsDataAddress["endpoint"];
   const dataplaneAuthorization: string | undefined = props.edrsDataAddress["authorization"];
+
+  useEffect(() => {
+    fetchDataOnInit();
+  }, []);
+
+  const fetchDataOnInit = async () => {
+    if (!props.shouldFetchDataOnInit || hasAlreadyStartedFetchingDataOnInit.current)
+      return;
+
+    hasAlreadyStartedFetchingDataOnInit.current = true;
+    setIsFetchingOnInitLoading(true);
+    await downloadAssetData();
+    setIsFetchingOnInitLoading(false);
+  }
   
-  async function downloadAssetData(signedPaymentPayload?: string) {
+  const downloadAssetData = async (signedPaymentPayload?: string) => {
     if (!dataplaneEndpointUrl) {
       toast.current?.show({
         severity: "error",
@@ -47,6 +65,26 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
     switch (dataplaneResponse.status) {
       case DataplaneResponse.ERROR: break;
       case DataplaneResponse.PAYMENT_REQUIRED: {
+        if (!props.shouldFetchDataOnInit)
+          toast.current?.show({
+            severity: "warn",
+            summary: "Payment required",
+            detail: (
+              <>
+                <p>Payment is required for data access.</p>
+                <div style={{textAlign: "center"}}>
+                  <Inplace>
+                      <InplaceDisplay>Details</InplaceDisplay>
+                      <InplaceContent>
+                          <div style={{textAlign: "left"}}>{dataplaneResponse.data["error"]}</div>
+                      </InplaceContent>
+                  </Inplace>
+                </div>
+              </>
+            ),
+            life: 3000
+          });
+
         setPaymentRequired(dataplaneResponse.data);
         break;
       }
@@ -62,7 +100,22 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
     }
   }
 
-  async function payAndDownloadAssetData() {
+  const showDataInNewWindow = (object: any) => {
+    const newWindow = window.open();
+    if (newWindow) {
+      newWindow.document.body.innerText = JSON.stringify(object);
+    } else {
+      console.error("Failed to open in a new tab");
+      toast.current?.show({
+        severity: "error",
+        summary: "Could not show asset data",
+        detail: "Asset data downloaded successfully but failed to show the data in a new tab.",
+        life: 3000
+      });
+    }
+  }
+
+  const payAndDownloadAssetData = async () => {
     setIsAuthorizePaymentLoading(true);
     const signedPaymentPayload = await AccessAssetDataUtils.authorizePayment(toast, paymentRequired);
     setIsAuthorizePaymentLoading(false);
@@ -76,33 +129,24 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
     <>
       <Toast ref={toast} />
       
-      {paymentRequired &&
-        <div>
-          <PaymentRequiredInformation x402PaymentRequired={paymentRequired} />
-          <Button label="Pay and download data and view" icon={isAuthorizePaymentLoading||isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-money-bill"} disabled={isAuthorizePaymentLoading||isDownloadLoading} onClick={() => {payAndDownloadAssetData()}} />
-        </div>
-      }
-      {!paymentRequired &&
-        <div style={{marginTop: "1em"}}>
-          <Button icon={isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-file-export"} label="Download data and view" disabled={isDownloadLoading} onClick={() => {downloadAssetData()}} />
-        </div>
-      }
+      {isFetchingOnInitLoading && <p style={{marginBottom: "2em"}}><i className="pi pi-spin pi-spinner" /> Fetching additional information...</p>}
 
-      <hr style={{marginTop: "2em"}} />
-      <Accordion style={{marginTop: "2em"}}>
+      {paymentRequired && <PaymentRequiredInformation x402PaymentRequired={paymentRequired} style={{marginBottom: "2em"}} />}
+
+      <Accordion activeIndex={0}>
+        <AccordionTab header="Direct access">
+          {paymentRequired &&
+            <Button 
+              label="Pay and download data and view" icon={isAuthorizePaymentLoading||isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-money-bill"} 
+              disabled={isAuthorizePaymentLoading||isDownloadLoading} onClick={() => {payAndDownloadAssetData()}}
+            />
+          }
+          {!paymentRequired && <Button icon={isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-file-export"} label="Download data and view" disabled={isDownloadLoading} onClick={() => {downloadAssetData()}} />}
+        </AccordionTab>
         <AccordionTab header="Manual access">
           <ManualDataAccess dataplaneEndpointUrl={dataplaneEndpointUrl} dataplaneAuthorization={dataplaneAuthorization} x402PaymentRequired={paymentRequired} />
         </AccordionTab>
       </Accordion>
     </>
   )
-}
-
-function showDataInNewWindow(object: any) {
-  const newWindow = window.open();
-  if (newWindow) {
-    newWindow.document.body.innerText = JSON.stringify(object);
-  } else {
-    console.error("Failed to open new window");
-  }
 }

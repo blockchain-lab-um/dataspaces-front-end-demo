@@ -1,7 +1,7 @@
 import { Accordion, AccordionTab } from "primereact/accordion";
 import { ScrollPanel } from "primereact/scrollpanel";
 import { CSSProperties } from "react";
-import PolicyUtil from "../../../modules/utils/policyUtils";
+import PolicyUtils from "../../../modules/utils/policyUtils";
 
 export interface ShowPolicyProps {
   policy: any | undefined;
@@ -9,14 +9,14 @@ export interface ShowPolicyProps {
 }
 
 export default function ShowPolicy(props: Readonly<ShowPolicyProps>) {
-  const monetizationType = PolicyUtil.recognizeMonetizationType(props.policy);
-  const monetizationPrice = PolicyUtil.recognizeMonetizationPrice(props.policy);
+  const monetizationType = PolicyUtils.recognizeMonetizationType(props.policy);
+  const monetizationPrice = PolicyUtils.recognizeMonetizationPrice(props.policy);
 
   return (
     <div style={props.style}>
       <div style={recognizedConstraintsStyle}>
-        {props.policy && PolicyUtil.isEmptyPolicy(props.policy) &&
-          <div>No rules or restrictions.</div>
+        {props.policy && PolicyUtils.isEmptyPolicy(props.policy) &&
+          <div>Policy contains no rules or restrictions.</div>
         }
   
         {monetizationType &&

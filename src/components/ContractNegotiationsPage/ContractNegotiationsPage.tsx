@@ -10,6 +10,7 @@ import EdrsApi from "../../modules/api/controlplane/edrsApi";
 import { confirmDialog, ConfirmDialog } from "primereact/confirmdialog";
 import DataAccess from "./DataAccess/DataAccess";
 import ShowPolicy from "../Shared/ShowPolicy/ShowPolicy";
+import PolicyUtils from "../../modules/utils/policyUtils";
 
 interface NegotiationAndAgreement {
   negotiation: any;
@@ -141,11 +142,11 @@ export default function ContractNegotiationsPage() {
     return await response.json();
   }
 
-  const assetDataAccessDialog = (edrsDataAddress: any) => {
+  const assetDataAccessDialog = (edrsDataAddress: any, shouldFetchDataOnInit=false) => {
     confirmDialog({
       header: 'Access data',
       message: (
-        <DataAccess edrsDataAddress={edrsDataAddress} />
+        <DataAccess edrsDataAddress={edrsDataAddress} shouldFetchDataOnInit={shouldFetchDataOnInit} />
       ),
       blockScroll: true,
       acceptLabel: "Ok",
@@ -153,8 +154,8 @@ export default function ContractNegotiationsPage() {
     });
   };
 
-  const getAssetDataAccess = async (negotiation: any) => {
-    const initiatedTransfer = await initiateTransfer(negotiation);
+  const getAssetDataAccess = async (negotiationAndAgreement: NegotiationAndAgreement) => {
+    const initiatedTransfer = await initiateTransfer(negotiationAndAgreement.negotiation);
     if (!initiatedTransfer)
       return;
 
@@ -162,7 +163,9 @@ export default function ContractNegotiationsPage() {
     if (!edrsDataAddress)
       return;
 
-    assetDataAccessDialog(edrsDataAddress);
+    const policy = negotiationAndAgreement.agreement["policy"];
+    const isDataMonetized: boolean = !!PolicyUtils.recognizeMonetizationType(policy);
+    assetDataAccessDialog(edrsDataAddress, isDataMonetized);
   }
 
   function setRowButtonLoading(id: string, loading: boolean) {
@@ -198,11 +201,10 @@ export default function ContractNegotiationsPage() {
                 icon={isLoading ? "pi pi-spin pi-spinner" : "pi pi-download"}
                 disabled={isLoading}
                 onClick={async () => {
-                  const negotiation = rowData.negotiation
-                  const negotiationId = negotiation["@id"];
+                  const negotiationId = rowData.negotiation["@id"];
                   setRowButtonLoading(negotiationId, true);
                   
-                  await getAssetDataAccess(negotiation);
+                  await getAssetDataAccess(rowData);
                   setRowButtonLoading(negotiationId, false);
                 }}
               />

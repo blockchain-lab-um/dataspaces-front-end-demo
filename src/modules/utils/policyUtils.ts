@@ -5,7 +5,7 @@ const obligationField = "odrl:obligation";
 const monetizationTypeConstraintKey = "monetization.type";
 const monetizationPriceConstraintKey = "monetization.price";
 
-export default class PolicyUtil {
+export default class PolicyUtils {
   public static isEmptyPolicy(policyOdrl: any): boolean {
     const permission = policyOdrl[permissionField];
     const prohibition = policyOdrl[prohibitionField];
@@ -30,7 +30,7 @@ export default class PolicyUtil {
 
     for (const constraint of constraints) {
       const monetizationType = this.getConstraintValue(constraint, monetizationTypeConstraintKey)
-      if (monetizationType)
+      if (monetizationType && monetizationType!=="")
         return monetizationType;
     }
 
@@ -56,7 +56,7 @@ export default class PolicyUtil {
     return null;
   }
 
-  private static getConstraintValue(constraint: any, constraintKey: string) {
+  private static getConstraintValue(constraint: any, constraintKey: string): string | undefined {
     const leftOperand = constraint["odrl:leftOperand"];
     if (leftOperand === constraintKey || leftOperand?.["@id"] === constraintKey)
       return constraint["odrl:rightOperand"]; // value

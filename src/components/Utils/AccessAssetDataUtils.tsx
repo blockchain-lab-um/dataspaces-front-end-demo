@@ -1,7 +1,6 @@
 import { Toast } from "primereact/toast"
 import { RefObject } from "react"
 import DataplaneApi from "../../modules/api/dataplane/dataplaneApi"
-import { Inplace, InplaceContent, InplaceDisplay } from "primereact/inplace"
 import MonetizationManagementApi from "../../modules/api/controlplane/monetization/monetizationManagementApi"
 
 export enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
@@ -10,26 +9,7 @@ export default class AccessAssetDataUtils {
   public static async getDataFromDataplane(toast: RefObject<Toast | null>, dataplaneEndpointUrl: string, dataplaneAuthorization: string, x402SignedPaymentPayload?: string): Promise<{status: DataplaneResponse, data: any}> {
     const response = await DataplaneApi.downloadData(dataplaneEndpointUrl, dataplaneAuthorization, "", x402SignedPaymentPayload)
     if (response.status === 402) {
-      const result = {status: DataplaneResponse.PAYMENT_REQUIRED, data: await response.json()}
-      toast.current?.show({
-        severity: "warn",
-        summary: "Payment required",
-        detail: (
-          <>
-            <p>Payment is required for data access.</p>
-            <div style={{textAlign: "center"}}>
-              <Inplace>
-                  <InplaceDisplay>Details</InplaceDisplay>
-                  <InplaceContent>
-                      <div style={{textAlign: "left"}}>{result.data.error}</div>
-                  </InplaceContent>
-              </Inplace>
-            </div>
-          </>
-        ),
-        life: 3000
-      });
-      return result;
+      return {status: DataplaneResponse.PAYMENT_REQUIRED, data: await response.json()};
     }
 
     if (response.status < 200 || response.status > 299) {
