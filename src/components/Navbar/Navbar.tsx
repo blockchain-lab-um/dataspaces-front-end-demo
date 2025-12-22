@@ -1,7 +1,7 @@
 import { Menubar } from 'primereact/menubar'
 import { MenuItem } from 'primereact/menuitem';
-
-const isProvider: boolean = import.meta.env.VITE_IS_PROVIDER && import.meta.env.VITE_IS_PROVIDER.toLowerCase() === "true";
+import { isProvider } from '../../modules/api/apiVariables';
+import WalletInfo from '../Shared/WalletInfo/WalletInfo';
 
 const items: MenuItem[] = [
   {
@@ -51,8 +51,7 @@ const connectorType = (
 export default function Navbar() {
   return (
     <nav>
-      <Menubar model={items} start={connectorType} />
+      <Menubar model={items} start={connectorType} end={<WalletInfo />} />
     </nav>
   )
 }
-

@@ -1,4 +1,4 @@
-import { controlPlaneManagementUrl, requestHeaders } from "../apiVariables";
+import { controlPlaneManagementUrl, defaultRequestHeaders } from "../apiVariables";
 
 const policiesUrl = controlPlaneManagementUrl + "/v3/policydefinitions";
 
@@ -6,7 +6,7 @@ export default class PoliciesApi {
   public static async getAll() {
     const result = await fetch(policiesUrl+"/request", {
       method: "POST",
-      headers: requestHeaders,
+      headers: defaultRequestHeaders,
       body: JSON.stringify({
         "@context": {
           "@vocab": "https://w3id.org/edc/v0.0.1/ns/"

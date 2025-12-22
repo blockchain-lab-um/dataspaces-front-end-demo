@@ -168,9 +168,9 @@ export default function ContractNegotiationsPage() {
     assetDataAccessDialog(edrsDataAddress, isDataMonetized);
   }
 
-  function setRowButtonLoading(id: string, loading: boolean) {
+  function setRowButtonLoading(negotiationId: string, loading: boolean) {
     setNegotiationsAndAgreements(prev =>
-      (prev as any).map((row: {[x: string]: string}) => row["@id"]===id ? {...row, _loading: loading} : row)
+      prev.map((row: NegotiationAndAgreement) => row.negotiation["@id"]===negotiationId ? {...row, _loading: loading} : row)
     );
   };
 

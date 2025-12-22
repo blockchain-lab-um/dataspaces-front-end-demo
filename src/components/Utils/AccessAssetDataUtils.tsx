@@ -1,7 +1,7 @@
 import { Toast } from "primereact/toast"
 import { RefObject } from "react"
 import DataplaneApi from "../../modules/api/dataplane/dataplaneApi"
-import MonetizationManagementApi from "../../modules/api/controlplane/monetization/monetizationManagementApi"
+import MonetizationManagementApi from "../../modules/api/controlplane/monetizationExtension/monetizationManagementApi"
 
 export enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
 

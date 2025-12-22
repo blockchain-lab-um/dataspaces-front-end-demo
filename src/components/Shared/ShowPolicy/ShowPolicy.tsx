@@ -2,6 +2,7 @@ import { Accordion, AccordionTab } from "primereact/accordion";
 import { ScrollPanel } from "primereact/scrollpanel";
 import { CSSProperties } from "react";
 import PolicyUtils from "../../../modules/utils/policyUtils";
+import { usdcDecimals } from "../../../modules/api/web3/walletBalance";
 
 export interface ShowPolicyProps {
   policy: any | undefined;
@@ -24,7 +25,7 @@ export default function ShowPolicy(props: Readonly<ShowPolicyProps>) {
         }
   
         {monetizationPrice && 
-          <div>Data monetization price: {Number(monetizationPrice) * Math.pow(10, -6)} USDC.</div>
+          <div>Data monetization price: {Number(monetizationPrice) / Math.pow(10, usdcDecimals)} USDC.</div>
         }
       </div>
 

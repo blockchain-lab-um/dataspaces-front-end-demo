@@ -6,6 +6,8 @@ import ManualDataAccess from "./ManualDataAccess/ManualDataAccess";
 import AccessAssetDataUtils from "../../Utils/AccessAssetDataUtils";
 import { Accordion, AccordionTab } from "primereact/accordion";
 import { Inplace, InplaceDisplay, InplaceContent } from "primereact/inplace";
+import { useAtom } from "jotai";
+import { updatePayWalletAtom } from "../../../modules/atoms/walletAtom";
 
 enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
 
@@ -15,13 +17,14 @@ export interface DataAccessProps {
 }
 
 export default function DataAccess(props: Readonly<DataAccessProps>) {
-  const toast = useRef<Toast>(null);
-  const hasAlreadyStartedFetchingDataOnInit = useRef<boolean>(false);
+  const [, updatePayWallet] = useAtom(updatePayWalletAtom);
   const [isFetchingOnInitLoading, setIsFetchingOnInitLoading] = useState<boolean>(false);
   const [isDownloadLoading, setIsDownloadLoading] = useState<boolean>(false);
   const [isAuthorizePaymentLoading, setIsAuthorizePaymentLoading] = useState<boolean>(false);
   const [paymentRequired, setPaymentRequired] = useState<any | undefined>(undefined);
-
+  
+  const toast = useRef<Toast>(null);
+  const hasAlreadyStartedFetchingDataOnInit = useRef<boolean>(false);
   const dataplaneEndpointUrl: string | undefined = props.edrsDataAddress["endpoint"];
   const dataplaneAuthorization: string | undefined = props.edrsDataAddress["authorization"];
 
@@ -123,6 +126,10 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
     setIsDownloadLoading(true);
     await downloadAssetData(signedPaymentPayload);
     setIsDownloadLoading(false);
+
+    // Waits for smart contract to be updated before updating wallet balance
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    updatePayWallet();
   }
 
   return (
