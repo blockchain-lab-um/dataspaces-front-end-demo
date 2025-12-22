@@ -8,6 +8,7 @@ import { Accordion, AccordionTab } from "primereact/accordion";
 import { Inplace, InplaceDisplay, InplaceContent } from "primereact/inplace";
 import { useAtom } from "jotai";
 import { updatePayWalletAtom } from "../../../modules/atoms/walletAtom";
+import DataplaneApi from "../../../modules/api/dataplane/dataplaneApi";
 
 enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
 
@@ -16,12 +17,15 @@ export interface DataAccessProps {
   shouldFetchDataOnInit?: boolean;
 }
 
+const transactionViewerWebsiteBaseUrl = "https://sepolia.basescan.org/tx/";
+
 export default function DataAccess(props: Readonly<DataAccessProps>) {
   const [, updatePayWallet] = useAtom(updatePayWalletAtom);
   const [isFetchingOnInitLoading, setIsFetchingOnInitLoading] = useState<boolean>(false);
   const [isDownloadLoading, setIsDownloadLoading] = useState<boolean>(false);
   const [isAuthorizePaymentLoading, setIsAuthorizePaymentLoading] = useState<boolean>(false);
   const [paymentRequired, setPaymentRequired] = useState<any | undefined>(undefined);
+  const [lastPaymentReceipt, setLastPaymentReceipt] = useState<any | undefined>(undefined);
   
   const toast = useRef<Toast>(null);
   const hasAlreadyStartedFetchingDataOnInit = useRef<boolean>(false);
@@ -97,6 +101,9 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
           break;
       
         showDataInNewWindow(assetData);
+        const paymentReceiptHeaderValue = dataplaneResponse.headers.get(DataplaneApi.X_PAYMENT_RESPONSE_HEADER_NAME);
+        const lastPaymentReceiptObj = extractXPaymentResponseFromHeader(paymentReceiptHeaderValue);
+        setLastPaymentReceipt(lastPaymentReceiptObj);
         break;
       }
       default: console.error("Response type not handled");
@@ -116,6 +123,14 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
         life: 3000
       });
     }
+  }
+
+  const extractXPaymentResponseFromHeader = (paymentReceiptHeaderValue: string | null): any | undefined => {
+    if (!paymentReceiptHeaderValue)
+      return undefined;
+
+    const paymentReceiptJson = decodeBase64(paymentReceiptHeaderValue);
+    return JSON.parse(paymentReceiptJson);
   }
 
   const payAndDownloadAssetData = async () => {
@@ -143,10 +158,22 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
       <Accordion activeIndex={0}>
         <AccordionTab header="Direct access">
           {paymentRequired &&
-            <Button 
-              label="Pay and download data and view" icon={isAuthorizePaymentLoading||isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-money-bill"} 
-              disabled={isAuthorizePaymentLoading||isDownloadLoading} onClick={() => {payAndDownloadAssetData()}}
-            />
+            <div>
+              <Button 
+                label="Pay and download data and view" 
+                icon={isAuthorizePaymentLoading||isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-money-bill"} 
+                disabled={isAuthorizePaymentLoading||isDownloadLoading} onClick={() => {payAndDownloadAssetData()}}
+              />
+              {lastPaymentReceipt?.["transaction"] &&
+                <div style={{marginTop: "1em"}}>
+                  <a href={transactionViewerWebsiteBaseUrl + lastPaymentReceipt["transaction"]}
+                    key={lastPaymentReceipt["transaction"]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  ><i className="pi pi-external-link" /> View payment transaction details</a>
+                </div>
+              }
+            </div>
           }
           {!paymentRequired && <Button icon={isDownloadLoading ? "pi pi-spin pi-spinner" : "pi pi-file-export"} label="Download data and view" disabled={isDownloadLoading} onClick={() => {downloadAssetData()}} />}
         </AccordionTab>
@@ -156,4 +183,12 @@ export default function DataAccess(props: Readonly<DataAccessProps>) {
       </Accordion>
     </>
   )
+}
+
+function decodeBase64(base64: string): string {
+  return decodeURIComponent(
+    Array.from(atob(base64), c =>
+      `%${c.codePointAt(0)!.toString(16).padStart(2, "0")}`
+    ).join("")
+  );
 }

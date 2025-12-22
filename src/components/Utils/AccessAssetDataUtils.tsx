@@ -6,11 +6,10 @@ import MonetizationManagementApi from "../../modules/api/controlplane/monetizati
 export enum DataplaneResponse { SUCCESS, PAYMENT_REQUIRED, ERROR }
 
 export default class AccessAssetDataUtils {
-  public static async getDataFromDataplane(toast: RefObject<Toast | null>, dataplaneEndpointUrl: string, dataplaneAuthorization: string, x402SignedPaymentPayload?: string): Promise<{status: DataplaneResponse, data: any}> {
+  public static async getDataFromDataplane(toast: RefObject<Toast | null>, dataplaneEndpointUrl: string, dataplaneAuthorization: string, x402SignedPaymentPayload?: string): Promise<{status: DataplaneResponse, data: any, headers: Headers}> {
     const response = await DataplaneApi.downloadData(dataplaneEndpointUrl, dataplaneAuthorization, "", x402SignedPaymentPayload)
-    if (response.status === 402) {
-      return {status: DataplaneResponse.PAYMENT_REQUIRED, data: await response.json()};
-    }
+    if (response.status === 402)
+      return {status: DataplaneResponse.PAYMENT_REQUIRED, data: await response.json(), headers: response.headers};
 
     if (response.status < 200 || response.status > 299) {
       toast.current?.show({
@@ -20,10 +19,10 @@ export default class AccessAssetDataUtils {
         life: 3000
       });
       console.error(await response.text());
-      return {status: DataplaneResponse.ERROR, data: undefined};
+      return {status: DataplaneResponse.ERROR, data: undefined, headers: response.headers};
     }
 
-    return {status: DataplaneResponse.SUCCESS, data: await response.json()};
+    return {status: DataplaneResponse.SUCCESS, data: await response.json(), headers: response.headers};
   }
 
   public static async authorizePayment(toast: RefObject<Toast | null>, x402PaymentRequired: any): Promise<string | undefined> {
